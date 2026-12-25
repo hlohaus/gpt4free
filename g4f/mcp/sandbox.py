@@ -27,6 +27,10 @@ Environment overrides:
 - ``G4F_MCP_SAFE_MODE=1|0`` — force safe mode on / off (default: on)
 - ``G4F_MCP_SHELL=1|0``     — opt in to the ``shell_execute`` tool
   (default: off; also set ``G4F_API_KEY`` before exposing it on a network)
+- ``G4F_BOSS_MODE=1``       — boss mode: one explicit full-access switch
+  (safe mode off + ``shell_execute`` on). Explicit ``G4F_MCP_SAFE_MODE``
+  / ``G4F_MCP_SHELL`` settings still win; demo mode still forces safe mode.
+  Never enable it on a network without ``G4F_API_KEY``.
 """
 
 from __future__ import annotations
@@ -153,6 +157,17 @@ def detect_sandbox(refresh: bool = False) -> bool:
     return bool(_sandboxed)
 
 
+def boss_mode_enabled() -> bool:
+    """Return ``True`` when boss mode (``G4F_BOSS_MODE=1``) is on.
+
+    Boss mode is the single explicit full-access switch: MCP safe mode
+    off and the ``shell_execute`` tool on, equivalent to setting both
+    ``G4F_MCP_SAFE_MODE=0`` and ``G4F_MCP_SHELL=1``.  It is never
+    inferred from container/sandbox detection.
+    """
+    return _env_flag("G4F_BOSS_MODE") is True
+
+
 def safe_mode_override() -> Optional[bool]:
     """Return the explicit ``G4F_MCP_SAFE_MODE`` setting, or ``None``."""
     return _env_flag("G4F_MCP_SAFE_MODE")
@@ -169,7 +184,7 @@ def safe_mode_enabled() -> bool:
     override = safe_mode_override()
     if override is not None:
         return override
-    return True
+    return not boss_mode_enabled()
 
 
 def shell_override() -> Optional[bool]:
@@ -186,4 +201,7 @@ def shell_tool_enabled() -> bool:
     """
     if safe_mode_override() is True:
         return False
-    return shell_override() is True
+    override = shell_override()
+    if override is not None:
+        return override
+    return boss_mode_enabled()

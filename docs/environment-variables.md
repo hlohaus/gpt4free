@@ -49,7 +49,7 @@ default-on feature. The tables note which is which.
 | `G4F_CORS_ORIGINS` | Comma-separated CORS origins, replacing the built-in list (`https://g4f.dev`, `https://g4f.space`, sandbox `*.g4f.local`) | built-in list | `g4f/api/__init__.py` |
 | `G4F_BACKEND_URL` | Fallback backend that missing media files are fetched from (`<url>/media/<file>`) | — | `g4f/api/__init__.py` |
 | `G4F_PROXY_ALLOWED_HOSTS` | Extra hosts (comma-separated) the API's media proxy may fetch from, on top of the built-in allowlist | — | `g4f/api/__init__.py` |
-| `G4F_ENABLE_AUDIT_LOG` | `1`/`true`/`yes`: log request/response bodies in `/api/logs` (secret fields redacted, `/v1/secret/*` bodies never logged). Explicit opt-in only; GUI+debug/Docker do not enable it | off | `g4f/api/__init__.py` |
+| `G4F_ENABLE_AUDIT_LOG` | `1`/`true`/`yes`: log incoming request/response bodies in `/api/logs` (secret fields redacted, `/v1/secret/*` bodies never logged). Outgoing textual request bodies are logged by default, up to 1 MB; JSON and form secret fields are redacted, but unstructured text may contain sensitive data. Limit access to `/logs`. | off | `g4f/api/__init__.py` |
 | `G4F_HAR_LOG_DIR` | Directory for HAR request logs (debug mode) | `<cache>/request_logs` | `g4f/api/__init__.py` |
 | `G4F_HAR_LOG_MIN_STATUS` | Minimum response status saved as HAR; overrides the debug default | `400`, or `0` (all) in debug mode | `g4f/api/__init__.py` |
 | `G4F_STORE_REQUESTS` | `1`/`true`/`yes`/`on`: store every finished request+response as JSONL under `<cookies>/.requests/` (credentials are never written) | off | `g4f/tools/request_store.py` |
@@ -107,6 +107,7 @@ default-on feature. The tables note which is which.
 | `G4F_SANDBOX` | `1`/`0` (also `true`/`yes`/`on`, `false`/`no`/`off`): force the sandbox/container detection result | auto-detected | `g4f/mcp/sandbox.py` |
 | `G4F_MCP_SAFE_MODE` | Force MCP safe mode on/off with the same boolean values; `1` also disables `shell_execute` | on (everywhere; container detection never disables it) | `g4f/mcp/sandbox.py` |
 | `G4F_MCP_SHELL` | Explicit opt-in to the MCP `shell_execute` tool (`1` registers it; container detection alone never does). Over HTTP, privileged exec/write tools also require a valid `G4F_API_KEY` or a loopback connection — set `G4F_API_KEY` before exposing the server on a network | off | `g4f/mcp/sandbox.py`, `g4f/mcp/server.py` |
+| `G4F_BOSS_MODE` | Boss mode: one explicit full-access switch for the MCP server (safe mode off + `shell_execute` on, like `G4F_MCP_SAFE_MODE=0` plus `G4F_MCP_SHELL=1`; CLI: `--boss`). Explicit `G4F_MCP_SAFE_MODE`/`G4F_MCP_SHELL` still win, demo mode still forces safe mode, container detection never enables it. Never expose it on a network without `G4F_API_KEY` | off | `g4f/mcp/sandbox.py`, `g4f/cli/__init__.py` |
 | `G4F_MCP_BROWSER_IDLE_TIMEOUT` | Seconds the MCP browser tools keep their shared CDP tab open (`0` disables auto-close; invalid/negative/`nan`/`inf` fall back to the default) | `300` | `g4f/mcp/tools.py` |
 | `G4F_MOBILE_MCP` | `1`/`true`/`yes`/`on`: bridge the Android app's native MobileActions MCP server (set by the app) | off | `g4f/mcp/mobile.py`, `g4f/gui/server/mobile_bootstrap.py` |
 | `G4F_MOBILE_MCP_URL` | Endpoint of that native MCP server | `http://127.0.0.1:1338/mcp` | `g4f/mcp/mobile.py`, `g4f/gui/server/mobile_bootstrap.py` |
@@ -363,7 +364,7 @@ and `G4F_MEDIA_PROVIDER` are documented above.
 | `ANONDROP_KEY_FILE` | Path of the stored AnonDrop account key | `$XDG_CONFIG_HOME/anondrop/key` or `~/.config/anondrop/key` | `tools/anondrop.py` |
 | `XDG_CONFIG_HOME` | Config home for the AnonDrop key file | `~/.config` | `tools/anondrop.py` |
 | `APPDATA` | Windows config-dir base when `~/.g4f` does not exist | `~/AppData/Roaming` | `g4f/config.py` |
-| `G4F_DEBUG` | Any value: debug output in the Rust bridge's Python worker | off | `rust/crates/g4f-bridge/python/g4f_bridge_worker.py` |
+| `G4F_DEBUG` | `1`/`true`/`yes`/`on`: debug logging for the API/GUI server (same as `--debug`, incl. uvicorn log level); any value: debug output in the Rust bridge's Python worker. Colored logs: `FORCE_COLOR=1` forces, `NO_COLOR` disables, otherwise TTY detection | off | `g4f/api/__init__.py`, `rust/crates/g4f-bridge/python/g4f_bridge_worker.py` |
 | `G4F_BRIDGE_BENCH` | Any value: enables the bridge worker's `bench_stream` op | off | `rust/crates/g4f-bridge/python/g4f_bridge_worker.py` |
 | `G4F_TEST_WORKERS` | pytest-xdist worker count for the unit-test runner | `auto` | `etc/unittest/run.py` |
 | `G4F_LIVE` | Any value: enables the live update script (git fetch/reset/pull) | off (exits) | `etc/tool/update.py` |

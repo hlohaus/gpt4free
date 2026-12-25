@@ -125,6 +125,17 @@ def get_api_parser(exit_on_error: bool = True) -> ArgumentParser:
     api_parser.add_argument("--no-reload", action="store_true", help="Disable hot reload.")
     api_parser.add_argument("--demo", action="store_true", help="Enable demo mode.")
     api_parser.add_argument(
+        "--boss",
+        action="store_true",
+        help=(
+            "Boss mode: full MCP access (safe mode off + shell_execute on), "
+            "equivalent to G4F_MCP_SAFE_MODE=0 and G4F_MCP_SHELL=1. "
+            "Explicit --mcp-safe-mode on / demo mode still win. "
+            "Set --g4f-api-key before exposing it on a network. "
+            "Env: G4F_BOSS_MODE=1."
+        ),
+    )
+    api_parser.add_argument(
         "--mcp-safe-mode",
         choices=["auto", "on", "off"],
         default=None,
@@ -261,6 +272,8 @@ def run_api_args(args: argparse.Namespace) -> None:
     elif mcp_safe_mode == "auto":
         AppConfig.mcp_safe_mode = None
         os.environ.pop("G4F_MCP_SAFE_MODE", None)
+    if getattr(args, "boss", False):
+        os.environ["G4F_BOSS_MODE"] = "1"
 
     if args.ignored_providers:
         from ..Provider import ProviderLoader
@@ -311,7 +324,7 @@ def run_api_args(args: argparse.Namespace) -> None:
         port=args.port,
         debug=args.debug,
         workers=args.workers,
-        use_colors=not args.disable_colors,
+        use_colors=False if args.disable_colors else None,
         reload=args.reload and not args.no_reload,
         ssl_keyfile=args.ssl_keyfile,
         ssl_certfile=args.ssl_certfile,

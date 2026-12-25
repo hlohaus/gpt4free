@@ -1249,7 +1249,7 @@ class TestWorkspaceFileServing(unittest.TestCase):
 class TestSandboxDetection(unittest.TestCase):
     """Tests for g4f.mcp.sandbox detection and its environment overrides."""
 
-    _ENV_KEYS = ("G4F_SANDBOX", "G4F_MCP_SAFE_MODE", "G4F_MCP_SHELL")
+    _ENV_KEYS = ("G4F_SANDBOX", "G4F_MCP_SAFE_MODE", "G4F_MCP_SHELL", "G4F_BOSS_MODE")
 
     def setUp(self):
         self._saved = {key: os.environ.get(key) for key in self._ENV_KEYS}
@@ -1340,6 +1340,34 @@ class TestSandboxDetection(unittest.TestCase):
         os.environ["G4F_MCP_SHELL"] = "1"
         os.environ["G4F_MCP_SAFE_MODE"] = "1"
         self.assertFalse(shell_tool_enabled())
+
+    def test_boss_mode_full_access(self):
+        """Boss mode = safe mode off + shell on, one explicit switch."""
+        from g4f.mcp.sandbox import boss_mode_enabled, safe_mode_enabled, shell_tool_enabled
+
+        os.environ["G4F_BOSS_MODE"] = "1"
+        self.assertTrue(boss_mode_enabled())
+        self.assertFalse(safe_mode_enabled())
+        self.assertTrue(shell_tool_enabled())
+
+    def test_boss_mode_explicit_settings_win(self):
+        from g4f.mcp.sandbox import safe_mode_enabled, shell_tool_enabled
+
+        os.environ["G4F_BOSS_MODE"] = "1"
+        os.environ["G4F_MCP_SAFE_MODE"] = "1"
+        self.assertTrue(safe_mode_enabled())
+        self.assertFalse(shell_tool_enabled())
+        os.environ.pop("G4F_MCP_SAFE_MODE")
+        os.environ["G4F_MCP_SHELL"] = "0"
+        self.assertFalse(safe_mode_enabled())
+        self.assertFalse(shell_tool_enabled())
+
+    def test_boss_mode_server_registers_shell(self):
+        os.environ["G4F_BOSS_MODE"] = "1"
+        server = MCPServer()
+        self.assertFalse(server.safe_mode)
+        self.assertTrue(server.shell_enabled)
+        self.assertIn("shell_execute", server.tools)
 
     def test_safe_mode_opt_out(self):
         from g4f.mcp.sandbox import safe_mode_enabled, shell_tool_enabled
@@ -1529,7 +1557,7 @@ class TestPolliPublishAppTool(unittest.IsolatedAsyncioTestCase):
 class TestMCPServerShellActivation(unittest.TestCase):
     """Shell needs the explicit G4F_MCP_SHELL=1 opt-in (#3652)."""
 
-    _ENV_KEYS = ("G4F_SANDBOX", "G4F_MCP_SAFE_MODE", "G4F_MCP_SHELL")
+    _ENV_KEYS = ("G4F_SANDBOX", "G4F_MCP_SAFE_MODE", "G4F_MCP_SHELL", "G4F_BOSS_MODE")
 
     def setUp(self):
         self._saved = {key: os.environ.get(key) for key in self._ENV_KEYS}
@@ -1624,7 +1652,7 @@ class TestMCPServerShellActivation(unittest.TestCase):
 class TestMCPPrivilegedAuthorization(unittest.IsolatedAsyncioTestCase):
     """Privileged exec/write tools need an authorized caller (#3652)."""
 
-    _ENV_KEYS = ("G4F_SANDBOX", "G4F_MCP_SAFE_MODE", "G4F_MCP_SHELL")
+    _ENV_KEYS = ("G4F_SANDBOX", "G4F_MCP_SAFE_MODE", "G4F_MCP_SHELL", "G4F_BOSS_MODE")
 
     def setUp(self):
         self._saved = {key: os.environ.get(key) for key in self._ENV_KEYS}
