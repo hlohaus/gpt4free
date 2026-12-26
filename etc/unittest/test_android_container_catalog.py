@@ -1247,7 +1247,7 @@ class DesktopExitTest(unittest.TestCase):
         self.assertIn("clear_stale_apt_lists", provision)
         installer = (REPO / "bin" / "install-desktop.sh").read_text(
             encoding="utf-8")
-        self.assertIn("/var/lib/apt/lists", installer)
+        self.assertIn('"$VAR_DIR/lib/apt/lists"', installer)
         for text in (manager, provision, installer):
             self.assertNotIn("Check-Valid-Until=false", text)
 
@@ -1262,13 +1262,17 @@ class DesktopExitTest(unittest.TestCase):
             encoding="utf-8")
         provision = (ASSETS / "scripts" / "provision-base.sh").read_text(
             encoding="utf-8")
-        for text in (installer, provision):
+        # The installer roots account paths at $ETC_DIR (default /etc)
+        # so lock contention can be simulated in tests; provision-base
+        # still spells /etc out.
+        for text, prefix in ((installer, "$ETC_DIR"), (provision, "/etc")):
             self.assertIn("clear_account_locks()", text)
-            for needle in ("/etc/.pwd.lock", "/etc/passwd.lock",
-                           "/etc/group.lock", "/etc/shadow.lock",
-                           "/etc/gshadow.lock", "/etc/passwd.*",
-                           "/etc/group.*", "/etc/shadow.*",
-                           "/etc/gshadow.*", "*[!0-9]*"):
+            glob = f'"{prefix}"/' if prefix.startswith("$") else f"{prefix}/"
+            for needle in (f"{prefix}/.pwd.lock", f"{prefix}/passwd.lock",
+                           f"{prefix}/group.lock", f"{prefix}/shadow.lock",
+                           f"{prefix}/gshadow.lock", f"{glob}passwd.*",
+                           f"{glob}group.*", f"{glob}shadow.*",
+                           f"{glob}gshadow.*", "*[!0-9]*"):
                 self.assertIn(needle, text)
             self.assertNotIn("rm -f /etc/passwd-", text)
             self.assertNotIn("rm -f /etc/group-", text)
@@ -1277,6 +1281,8 @@ class DesktopExitTest(unittest.TestCase):
             self.assertLess(text.index("\n    clear_account_locks")
                             if text is installer
                             else text.index("\nclear_account_locks"),
-                            text.index("dpkg --configure -a"))
+                            text.index("\n    dpkg --configure -a")
+                            if text is installer
+                            else text.index("dpkg --configure -a"))
             self.assertRegex(
                 text, r"clear_account_locks\n\s*dpkg --configure -a")

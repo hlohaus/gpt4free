@@ -8,6 +8,17 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 log() { echo "[g4f-provision] $*"; }
 
+# Serialize with install-desktop.sh (same flock): base and desktop
+# provisioning must never run apt/dpkg concurrently, or postinst
+# groupadd/useradd races on the account locks (novnc's nova group).
+if command -v flock >/dev/null 2>&1; then
+    mkdir -p /var/lock 2>/dev/null || true
+    if ( >>/var/lock/g4f-provision.lock ) 2>/dev/null; then
+        exec 9>/var/lock/g4f-provision.lock
+        flock -w 900 9 || { log "another provisioning run is still active"; exit 1; }
+    fi
+fi
+
 # dpkg's base-files conffile can restore the image's resolver while packages
 # are being configured. Write it again before every network step so a brief
 # network/DNS interruption does not turn into a fatal apt error (exit 100).

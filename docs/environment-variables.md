@@ -263,6 +263,11 @@ time by the domain router (see sandbox section).
 | `G4F_DESKTOP_UPDATE_ATTEMPTS` | apt update attempts during desktop install | `3` | `bin/install-desktop.sh` |
 | `G4F_DESKTOP_INSTALL_ATTEMPTS` | apt install attempts during desktop install | `2` | `bin/install-desktop.sh` |
 | `G4F_DESKTOP_LOG_PREFIX` | Log line prefix of the desktop installer | `[g4f-desktop]` | `bin/install-desktop.sh` |
+| `G4F_DESKTOP_LOCK_FILE` | Provisioning flock serializing desktop/base installs | `/var/lock/g4f-provision.lock` | `bin/install-desktop.sh` |
+| `G4F_DESKTOP_ETC_DIR` | Account database directory (tests) | `/etc` | `bin/install-desktop.sh` |
+| `G4F_DESKTOP_VAR_DIR` | dpkg/apt state root (tests) | `/var` | `bin/install-desktop.sh` |
+| `G4F_DESKTOP_RETRY_SLEEP` | Seconds between desktop install retries | `5` | `bin/install-desktop.sh` |
+| `G4F_DESKTOP_ACCOUNT_LOCK_WAIT` | Seconds to wait for a live account-lock holder before clearing it as stale | `5` | `bin/install-desktop.sh` |
 | `G4F_SANDBOX_DISPLAY` | X display of the Polli sandbox bootstrap | `:1` | `bin/polli-sandbox-bootstrap.sh` |
 | `G4F_SANDBOX_VNC_PORT` | VNC port of the Polli sandbox bootstrap | `5900` | `bin/polli-sandbox-bootstrap.sh` |
 | `G4F_SANDBOX_API_PORT` | API port of the Polli sandbox bootstrap | `8080` | `bin/polli-sandbox-bootstrap.sh` |
